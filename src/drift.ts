@@ -6,9 +6,8 @@ const SITE = "Zemaneh-Yosef/royzmanimwebsite";
 
 /** What the vendored code is made of: a change to any of these can change a notification */
 export const ZMANIM_PATHS = [
-	"assets/js/core/", "assets/js/ROYZmanim.js", "assets/js/WebsiteCalendar.js", "assets/js/WebsiteLimudCalendar.js",
-	"assets/js/tekufot.js", "assets/js/refraction-data.js", "assets/js/refraction-snapshot.js", "assets/js/misc/",
-	"assets/libraries/kosherZmanim/", "assets/libraries/n2words.esm.js", "assets/libraries/light-pollution-client.js",
+	"assets/js/core/", "assets/js/astro/", "assets/js/misc/",
+	"assets/libraries/kosherZmanim/", "assets/libraries/n2words.esm.js", "assets/libraries/mooncalc/",
 	"assets/libraries/temporal-polyfill/", "_data/zmanim.yml",
 ];
 

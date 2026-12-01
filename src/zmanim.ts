@@ -19,6 +19,9 @@ export interface Planned {
 	tag: string;
 }
 
+/** What a place's refraction data is loaded with (as the site's calendar: pages/calendar.js refractionOptions) */
+export interface RefractionOptions { humidity: boolean; seaSurface: boolean }
+
 export interface RefractionData { provider: any; horizon: any; haze: any; forecastFetchedAt: number | null; notes: string[] }
 
 export class ZmanimEngine {
@@ -28,8 +31,12 @@ export class ZmanimEngine {
 	readonly list!: Record<string, any>;
 	readonly settingKeys!: readonly string[];
 	readonly loadRefraction!: (lat: number, lon: number, options: Record<string, unknown>) => Promise<RefractionData>;
-	/** calculators kept between recomputes (their visible sunrises are cached inside), newest last */
-	#days = new Map<string, any>();
+	/**
+	 * calculators kept between recomputes (their visible sunrises are cached inside), newest last. One per
+	 * place, settings and display: a calculator holds its forecast (and the ray-trace tables built from it,
+	 * several MB a place), so one made with an older forecast is replaced, not kept beside the new one.
+	 */
+	#days = new Map<string, { refractionId: string; day: any }>();
 
 	private constructor(fields: Pick<ZmanimEngine, "commit" | "core" | "KosherZmanim" | "list" | "settingKeys" | "loadRefraction">) {
 		Object.assign(this, fields);
@@ -41,7 +48,7 @@ export class ZmanimEngine {
 		await import(new URL("assets/libraries/temporal-polyfill/global.min.js", root).href);
 		const KosherZmanim = await import(new URL("assets/libraries/kosherZmanim/kosher-zmanim.js", root).href);
 		const core = await import(new URL("assets/js/core/zmanimCore.js", root).href);
-		const refraction = await import(new URL("assets/js/refraction-data.js", root).href);
+		const refraction = await import(new URL("assets/js/astro/refraction-data.js", root).href);
 		const data = JSON.parse(await Deno.readTextFile(new URL("zmanim.json", root)));
 		const commit = (await Deno.readTextFile(new URL("COMMIT", root))).trim();
 		return new ZmanimEngine({
@@ -52,17 +59,18 @@ export class ZmanimEngine {
 		});
 	}
 
-	/** Whether the refraction for these settings includes humidity (part of what is loaded) */
-	wantsHumidity(settings: Record<string, string>): boolean {
-		return this.core.zemanimSettings(this.core.settingSourceFrom(settings)).refraction.humidity();
+	/** What the refraction for these settings needs loaded (humidity, sea-surface temperatures) */
+	refractionOptions(settings: Record<string, string>): RefractionOptions {
+		const refraction = this.core.zemanimSettings(this.core.settingSourceFrom(settings)).refraction;
+		return { humidity: !!refraction.humidity(), seaSurface: !!refraction.seaSurfaceLayer() };
 	}
 
 	#day(location: Location, settings: Record<string, string>, display: Display, refraction: RefractionData | null, refractionId: string) {
-		const id = JSON.stringify([location.lat, location.lon, location.elevation, location.timeZone, settings, display, refractionId]);
-		let day = this.#days.get(id);
-		if (day) {
-			this.#days.delete(id);
-		} else {
+		const id = JSON.stringify([location.lat, location.lon, location.elevation, location.timeZone, settings, display]);
+		const kept = this.#days.get(id);
+		this.#days.delete(id);
+		let day = kept?.refractionId === refractionId ? kept.day : null;
+		if (!day) {
 			const geoLocation = new this.KosherZmanim.GeoLocation(location.name, location.lat, location.lon, location.elevation, location.timeZone);
 			day = new this.core.ZmanimDay({
 				geoLocation,
@@ -74,7 +82,7 @@ export class ZmanimEngine {
 					: undefined,
 			});
 		}
-		this.#days.set(id, day);
+		this.#days.set(id, { refractionId, day });
 		while (this.#days.size > 500) this.#days.delete(this.#days.keys().next().value!);
 		return day;
 	}

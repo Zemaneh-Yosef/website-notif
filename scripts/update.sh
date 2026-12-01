@@ -27,7 +27,7 @@ mkdir -p vendor
 git clone --quiet --filter=blob:none --no-checkout "$SITE_REPO" "$TMP"
 git -C "$TMP" sparse-checkout set --no-cone \
 	/assets/js/ /assets/libraries/kosherZmanim/ /assets/libraries/n2words.esm.js \
-	/assets/libraries/light-pollution-client.js /assets/libraries/temporal-polyfill/ /_data/zmanim.yml
+	/assets/libraries/mooncalc/ /assets/libraries/temporal-polyfill/ /_data/zmanim.yml
 git -C "$TMP" -c advice.detachedHead=false checkout --quiet "$SHA"
 # git checks every object against its hash: what is checked out is exactly that commit
 [ "$(git -C "$TMP" rev-parse HEAD)" = "$SHA" ] || { echo "checked out the wrong commit" >&2; exit 1; }

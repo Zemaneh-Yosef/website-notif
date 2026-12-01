@@ -38,7 +38,7 @@ setInterval(() => {
 	if (removed) log(`removed ${removed} inactive subscription(s)`);
 	// and forget the refraction data of places nobody is subscribed at any more
 	const places = store.distinctPlaces();
-	refraction.retain(new Set(places.map((p) => RefractionCache.key(p.lat, p.lon, engine.wantsHumidity(JSON.parse(p.settings))))));
+	refraction.retain(new Set(places.map((p) => RefractionCache.key(p.lat, p.lon, engine.refractionOptions(JSON.parse(p.settings))))));
 }, 24 * 60 * 60 * 1000);
 
 scheduler.start();
