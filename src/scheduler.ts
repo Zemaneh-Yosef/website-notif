@@ -59,8 +59,7 @@ export class Scheduler {
 		if (!subscription) return 0;
 		const p = placeParsed(place);
 		const display = JSON.parse(subscription.display) as Display;
-		const humidity = this.engine.wantsHumidity(p.settings);
-		const { data, id } = this.refraction.get(p.location.lat, p.location.lon, humidity, now);
+		const { data, id } = this.refraction.get(p.location.lat, p.location.lon, this.engine.refractionOptions(p.settings), now);
 		const planned = this.engine.plan({
 			location: p.location, settings: p.settings, notifications: p.notifications, display,
 			refraction: data, refractionId: id, placeKey: p.key, now, horizonMs: HORIZON_MS, graceMs: GRACE_MS,
